@@ -539,14 +539,14 @@ function loanOf(emp){
   return{prev:Math.round(prev*100)/100,add,ded,left:Math.round((prev+add-ded)*100)/100,total:Math.round((prev+add)*100)/100}
 }
 const items=()=>Array.isArray(eff().items)?eff().items:DEFAULT_ITEMS;
-const REP_DEFAULT={xLeave:true,bonus:true,info:true,job:true,absent:true,totalH:true,table:true,times:true,hours:true,sign:true,rate:true,fridays:true,leave:true,gross:true,loanBox:true,note:true,warnings:true,sigs:true,hideZero:true};
-const REP_LABELS={xLeave:'سطر خانة الإجازات (الساعات المضافة)',bonus:'سطر الزيادة على المرتب',job:'الوظيفة في كروت البيانات',absent:'أيام الغياب في كروت البيانات',totalH:'إجمالي الساعات في كروت البيانات',gross:'سطر الإجمالي (قبل الخصم)',loanBox:'جدول السلفة (الإجمالي والباقي)',info:'كروت بيانات الموظف (الاسم، الحضور، الغياب، الساعات)',table:'جدول أيام الشهر',times:'مواعيد الحضور والانصراف في الجدول',hours:'عدد الساعات في الجدول',sign:'علامة الإمضاء في الجدول',rate:'سعر الساعة في الحساب',fridays:'سطر الجُمع في الحساب',leave:'سطر رصيد الإجازات (4 أيام إجازة مدفوعة، ومن اليوم الخامس الرصيد بيقل)',note:'الملاحظة',warnings:'التنبيهات تحت',sigs:'خانة توقيع المسؤول',hideZero:'إخفاء أي بند قيمته صفر'};
+const REP_DEFAULT={dedDays:true,xLeave:true,bonus:true,info:true,job:true,absent:true,totalH:true,table:true,times:true,hours:true,sign:true,rate:true,fridays:true,leave:true,gross:true,loanBox:true,note:true,warnings:true,sigs:true,hideZero:true};
+const REP_LABELS={dedDays:'سطر خصم الأيام',xLeave:'سطر خانة الإجازات (الساعات المضافة)',bonus:'سطر الزيادة على المرتب',job:'الوظيفة في كروت البيانات',absent:'أيام الغياب في كروت البيانات',totalH:'إجمالي الساعات في كروت البيانات',gross:'سطر الإجمالي (قبل الخصم)',loanBox:'جدول السلفة (الإجمالي والباقي)',info:'كروت بيانات الموظف (الاسم، الحضور، الغياب، الساعات)',table:'جدول أيام الشهر',times:'مواعيد الحضور والانصراف في الجدول',hours:'عدد الساعات في الجدول',sign:'علامة الإمضاء في الجدول',rate:'سعر الساعة في الحساب',fridays:'سطر الجُمع في الحساب',leave:'سطر رصيد الإجازات (4 أيام إجازة مدفوعة، ومن اليوم الخامس الرصيد بيقل)',note:'الملاحظة',warnings:'التنبيهات تحت',sigs:'خانة توقيع المسؤول',hideZero:'إخفاء أي بند قيمته صفر'};
 const rep=()=>({...REP_DEFAULT,...(S.general.report||{})});
 // report wording the owner can rename
 const RLAB_GROUPS=[
  ['بيانات الموظف',[['name','اسم الموظف'],['job','الوظيفة'],['present','أيام الحضور'],['leaveTaken','أيام الإجازة'],['absent','أيام الغياب'],['totalH','إجمالي الساعات']]],
  ['جدول الأيام',[['day','اليوم'],['date','التاريخ'],['in','حضور'],['out','انصراف'],['hrs','الساعات'],['signH','إمضاء'],['leaveCell','إجازة'],['friCell','جمعة']]],
- ['الحساب',[['rate','سعر الساعة'],['dayRate','سعر اليوم'],['workH','ساعات العمل'],['workD','أيام الشغل'],['basic','المرتب الأساسي'],['fri','الجُمع'],['leave','رصيد الإجازات'],['xLeave','إجازات'],['bonus','زيادة على المرتب'],['gross','الإجمالي'],['dedTag','(خصم)'],['net','الصافي']]],
+ ['الحساب',[['rate','سعر الساعة'],['dayRate','سعر اليوم'],['workH','ساعات العمل'],['workD','أيام الشغل'],['basic','المرتب الأساسي'],['fri','الجُمع'],['leave','رصيد الإجازات'],['xLeave','إجازات'],['bonus','زيادة على المرتب'],['gross','الإجمالي'],['dedTag','(خصم)'],['dedDays','خصم أيام'],['net','الصافي']]],
  ['السلفة والتوقيع',[['loanDed','خصم من السلفة'],['loanTotal','إجمالي السلفة'],['loanMonth','اتخصم الشهر ده'],['loanLeft','باقي السلفة'],['note','ملاحظة'],['sig','توقيع المسؤول']]]];
 const RLAB_DEF=Object.fromEntries(RLAB_GROUPS.flatMap(g=>g[1]));
 const RL=k=>{const v=((S.general.rlabels||{})[k]??'').trim();return esc(v||RLAB_DEF[k]||k)};
@@ -570,8 +570,8 @@ function payOf(emp){
   const vals=p.items||{};let adds=0,deds=0;
   const lines=items().map(it=>{const v=num(vals[it.id]);const amt=it.unit==='hours'?v*rate:v;if(it.kind==='ded')deds+=amt;else adds+=amt;return{...it,v,amt}});
   const loan=loanOf(emp);
-  const bonus=num(p.bonus),xLeave=num(p.xLeave),xLeavePay=xLeave*rate,gross=basic+friPay+leavePay+xLeavePay+bonus+adds,net=gross-deds-loan.ded;
-  return{...t,absent:absentNet,rawAbsent:t.absent,leaveTaken,loan,day,rate,fr,fh,basic,friPay,lv,lh,unused,leavePay,xLeave,xLeavePay,bonus,bonusWhy:p.bonusWhy||'',lines,adds,deds,gross,net,note:p.note||'',p};
+  const bonus=num(p.bonus),xLeave=num(p.xLeave),xLeavePay=xLeave*rate,dedDays=num(p.dedDays),dedDaysPay=day?dedDays*rate:dedDays*lh*rate,gross=basic+friPay+leavePay+xLeavePay+bonus+adds,net=gross-deds-dedDaysPay-loan.ded;
+  return{...t,absent:absentNet,rawAbsent:t.absent,leaveTaken,loan,day,rate,fr,fh,basic,friPay,lv,lh,unused,leavePay,xLeave,xLeavePay,dedDays,dedDaysPay,dedWhy:p.dedWhy||'',bonus,bonusWhy:p.bonusWhy||'',lines,adds,deds,gross,net,note:p.note||'',p};
 }
 const isDay=emp=>(S.emps[emp]||{}).type==='day';
 const grpOf=e=>e.type==='day'?'day':'hour';
@@ -659,7 +659,7 @@ function renderAtt(){
     <div class="kv"><label for="rate-side">${dayEmp?'سعر اليوم':'سعر الساعة'}<small>جنيه</small></label>${S.unlocked?`<input ${settledOf(S.sel)?'disabled':''} id="rate-side" class="n" type="number" min="0" step="0.5" value="${rateVal(S.sel)}" ${isClosed()?'disabled':''}>`:`<button class="lockcell" data-unlock="1">🔒 ••••</button>`}</div>
     ${dayEmp?'':`<div class="sc-foot">الجُمع: ${payOf(S.sel).fr} × ${fmtH(fhOf(S.sel))} = <b>${fmtH(payOf(S.sel).fr*fhOf(S.sel))}</b>${friLeaves(S.sel)?` <small>(${friLeaves(S.sel)} جمعة إجازة)</small>`:''}</div>`}
     </section>
-    ${bonusBox(S.sel)}${loanBox(S.sel)}
+    ${bonusBox(S.sel)}${dedBox(S.sel)}${loanBox(S.sel)}
     <div class="side-actions"><button class="btn" data-report="${S.sel}">📄 تقرير الموظف</button><button class="btn ghost" data-hist="${S.sel}">سجل الشهور</button></div>`;
   }
   fri+=`</div>`;
@@ -685,6 +685,12 @@ function settleEmp(id){
   write('att/'+attId(id),{month:S.key,emp:id,settled:true});
   toast('اتقفل '+(S.emps[id]?.name||'')+' · قبض الشهر ده');
 }
+function dedBox(id){
+  const c=S.pay[attId(id)]||{},dis=isClosed()||settledOf(id)?'disabled':'',day=isDay(id);
+  return`<section class="scard"><div class="sc-head"><h2>خصومات</h2>${num(c.dedDays)?`<span class="tag warn">− ${num(c.dedDays)} يوم</span>`:''}</div>
+  <div class="kv"><label for="dd-side">خصم أيام<small>${day?'عدد الأيام × سعر اليوم':'عدد الأيام × '+fmtH(leaveHours())+' × سعر الساعة'}</small></label><input id="dd-side" class="n" type="number" min="0" step="0.5" data-pay="${id}" data-f="dedDays" value="${c.dedDays??''}" placeholder="أيام" ${dis}></div>
+  <div class="kv"><label for="ddw-side">السبب<small>اختياري، بيظهر في التقرير</small></label><input id="ddw-side" class="n" type="text" style="text-align:right" data-pay="${id}" data-f="dedWhy" value="${esc(c.dedWhy||'')}" placeholder="مثلاً: جزاء" ${dis}></div></section>`;
+}
 function bonusBox(id){
   const c=S.pay[attId(id)]||{},dis=isClosed()||settledOf(id)?'disabled':'',b=num(c.bonus);
   const day=isDay(id),xl=num(c.xLeave),xp=xl*rateOf(id);
@@ -706,7 +712,7 @@ function renderPay(){
   if(!list.length){setView('#view-pay',`<div class="empty"><b>مفيش موظفين ${S.group==='day'?'بالشهر':'بالساعة'}</b>ضيفهم من تبويب «الموظفين».</div>`);return}
   const its=items();
   if(S.group==='day')return renderPayDay(list,its);
-  let tot={h:0,basic:0,friPay:0,leavePay:0,xLeavePay:0,bonus:0,net:0};const itTot={},LT={add:0,ded:0,left:0};
+  let tot={h:0,basic:0,friPay:0,leavePay:0,xLeavePay:0,bonus:0,dedDaysPay:0,net:0};const itTot={},LT={add:0,ded:0,left:0};
   let rows=list.map(([id,e])=>{const p=payOf(id);for(const k in tot)tot[k]+=p[k];LT.add+=p.loan.add;LT.ded+=p.loan.ded;LT.left+=p.loan.left;p.lines.forEach(l=>itTot[l.id]=(itTot[l.id]||0)+l.amt);const v=f=>p.p[f]??'';const iv=k=>(p.p.items||{})[k]??'';
     return`<tr ${settledOf(id)?'data-settled="1" class="settled-row"':''}><td><b>${esc(e.name)}</b>${settledOf(id)?'<span class="tag ok" style="margin-inline-start:6px">✓ اتقفل</span>':''}</td><td class="num">${fmtH(p.h)}</td>
     <td>${rateCell(id,"r-"+id,0.5)}</td>
@@ -718,6 +724,7 @@ function renderPay(){
     <td class="num">${p.unused} يوم = ${money(p.leavePay)}</td>
     <td><input class="n" type="number" min="0" step="0.5" id="xl-${id}" data-pay="${id}" data-f="xLeave" value="${v('xLeave')}" placeholder="ساعات"></td>
     <td><input class="n" type="number" min="0" step="50" id="bn-${id}" data-pay="${id}" data-f="bonus" value="${v('bonus')}" placeholder="0" title="${esc(p.bonusWhy)}"></td>
+    <td><input class="n" type="number" min="0" step="0.5" id="dd-${id}" data-pay="${id}" data-f="dedDays" value="${v('dedDays')}" placeholder="أيام" title="${esc(p.dedWhy)}"></td>
     ${its.map(it=>`<td><input class="n" type="number" step="${it.unit==='hours'?0.5:1}" id="it-${it.id}-${id}" data-pay="${id}" data-item="${it.id}" value="${iv(it.id)}" placeholder="${it.unit==='hours'?'ساعات':'جنيه'}"></td>`).join('')}
     <td class="num">${p.loan.prev?money(p.loan.prev):'—'}</td>
     <td><input class="n" type="number" min="0" step="50" id="ln-${id}" data-pay="${id}" data-f="loanNew" value="${v('loanNew')}" placeholder="0"></td>
@@ -728,12 +735,12 @@ function renderPay(){
     <td><button class="btn sm" data-report="${id}">تقرير</button></td></tr>`}).join('');
   setView('#view-pay',`${monthBanner()}<div class="sheet-head"><div><h2>كشف المرتبات</h2><div class="sub">${periodRange(S.key)} · الجمعة الافتراضية = ${fmtH(fridayHours())} · ${fridays(S.key).length} جمعة · ${leaveDays()} أيام إجازة في الشهر</div></div>
   <div class="field" style="margin:0"><label for="fh2">ساعات الجمعة الافتراضية</label><input id="fh2" type="number" min="0" step="0.5" value="${snapOn()?S.monthCfg.snap.fridayHours:(S.monthCfg.fridayHours ?? S.general.fridayHours ?? '')}" style="width:120px" ${isClosed()?'disabled':''}></div></div>
-  <div class="scroll"><table><thead><tr><th>الموظف</th><th>الساعات</th><th>سعر الساعة</th><th>الأساسي</th><th>عدد الجُمع</th><th>ساعات الجمعة</th><th>قيمة الجُمع</th><th>غياب</th><th>رصيد الإجازات (+)</th><th>إجازات (ساعات +)</th><th>زيادة (+)</th>${its.map(it=>`<th>${esc(it.name)} <span style="font-weight:400">(${it.kind==='ded'?'−':'+'}${it.unit==='hours'?' ساعات':''})</span></th>`).join('')}<th class="loanh">سلفة قديمة</th><th class="loanh">سلفة جديدة</th><th class="loanh">خصم من السلفة</th><th class="loanh">باقي السلفة</th><th>الصافي</th><th>ملاحظة</th><th></th></tr></thead>
-  <tbody>${rows}</tbody><tfoot><tr><td>الإجمالي</td><td>${fmtH(tot.h)}</td><td></td><td>${money(tot.basic)}</td><td></td><td></td><td>${money(tot.friPay)}</td><td></td><td>${money(tot.leavePay)}</td><td>${money(tot.xLeavePay)}</td><td>${money(tot.bonus)}</td>${its.map(it=>`<td>${money(itTot[it.id]||0)}</td>`).join('')}<td></td><td>${money(LT.add)}</td><td>${money(LT.ded)}</td><td>${money(LT.left)}</td><td class="net">${money(tot.net)}</td><td colspan="2"></td></tr></tfoot></table></div>
+  <div class="scroll"><table><thead><tr><th>الموظف</th><th>الساعات</th><th>سعر الساعة</th><th>الأساسي</th><th>عدد الجُمع</th><th>ساعات الجمعة</th><th>قيمة الجُمع</th><th>غياب</th><th>رصيد الإجازات (+)</th><th>إجازات (ساعات +)</th><th>زيادة (+)</th><th>خصم أيام (−)</th>${its.map(it=>`<th>${esc(it.name)} <span style="font-weight:400">(${it.kind==='ded'?'−':'+'}${it.unit==='hours'?' ساعات':''})</span></th>`).join('')}<th class="loanh">سلفة قديمة</th><th class="loanh">سلفة جديدة</th><th class="loanh">خصم من السلفة</th><th class="loanh">باقي السلفة</th><th>الصافي</th><th>ملاحظة</th><th></th></tr></thead>
+  <tbody>${rows}</tbody><tfoot><tr><td>الإجمالي</td><td>${fmtH(tot.h)}</td><td></td><td>${money(tot.basic)}</td><td></td><td></td><td>${money(tot.friPay)}</td><td></td><td>${money(tot.leavePay)}</td><td>${money(tot.xLeavePay)}</td><td>${money(tot.bonus)}</td><td>${money(tot.dedDaysPay)}</td>${its.map(it=>`<td>${money(itTot[it.id]||0)}</td>`).join('')}<td></td><td>${money(LT.add)}</td><td>${money(LT.ded)}</td><td>${money(LT.left)}</td><td class="net">${money(tot.net)}</td><td colspan="2"></td></tr></tfoot></table></div>
   <p class="sub" style="color:var(--muted);font-size:.85rem">الصافي = الأساسي + قيمة الجُمع + رصيد الإجازات (4 أيام إجازة مدفوعة، ومن اليوم الخامس الرصيد بيقل) + خانة الإجازات (ساعات × سعر الساعة) + الزيادة + بنود الإضافة − بنود الخصم. اليوم اللي مش ممضي (غير الجمعة) بيتحسب غياب. البنود بتضيفها أو تشيلها من «الإعدادات».</p>`);
 }
 function renderPayDay(list,its){
-  let tot={worked:0,basic:0,leavePay:0,xLeavePay:0,bonus:0,net:0};const itTot={},LT={add:0,ded:0,left:0};
+  let tot={worked:0,basic:0,leavePay:0,xLeavePay:0,bonus:0,dedDaysPay:0,net:0};const itTot={},LT={add:0,ded:0,left:0};
   const rows=list.map(([id,e])=>{const p=payOf(id);for(const k in tot)tot[k]+=p[k];LT.add+=p.loan.add;LT.ded+=p.loan.ded;LT.left+=p.loan.left;p.lines.forEach(l=>itTot[l.id]=(itTot[l.id]||0)+l.amt);const v=f=>p.p[f]??'';const iv=k=>(p.p.items||{})[k]??'';
     return`<tr ${settledOf(id)?'data-settled="1" class="settled-row"':''}><td><b>${esc(e.name)}</b>${settledOf(id)?'<span class="tag ok" style="margin-inline-start:6px">✓ اتقفل</span>':''}</td><td class="num">${p.worked}</td>
     <td>${rateCell(id,"r-"+id,1)}</td>
@@ -741,6 +748,7 @@ function renderPayDay(list,its){
     <td class="num">${p.unused} يوم = ${money(p.leavePay)}</td>
     <td><input class="n" type="number" min="0" step="1" id="xl-${id}" data-pay="${id}" data-f="xLeave" value="${v('xLeave')}" placeholder="أيام"></td>
     <td><input class="n" type="number" min="0" step="50" id="bn-${id}" data-pay="${id}" data-f="bonus" value="${v('bonus')}" placeholder="0" title="${esc(p.bonusWhy)}"></td>
+    <td><input class="n" type="number" min="0" step="0.5" id="dd-${id}" data-pay="${id}" data-f="dedDays" value="${v('dedDays')}" placeholder="أيام" title="${esc(p.dedWhy)}"></td>
     ${its.map(it=>`<td><input class="n" type="number" step="${it.unit==='hours'?0.5:1}" id="it-${it.id}-${id}" data-pay="${id}" data-item="${it.id}" value="${iv(it.id)}" placeholder="${it.unit==='hours'?'أيام':'جنيه'}"></td>`).join('')}
     <td class="num">${p.loan.prev?money(p.loan.prev):'—'}</td>
     <td><input class="n" type="number" min="0" step="50" id="ln-${id}" data-pay="${id}" data-f="loanNew" value="${v('loanNew')}" placeholder="0"></td>
@@ -750,8 +758,8 @@ function renderPayDay(list,its){
     <td><input class="n wide" type="text" id="note-${id}" data-pay="${id}" data-f="note" value="${esc(v('note'))}" placeholder="ملاحظة" style="width:170px"></td>
     <td><button class="btn sm" data-report="${id}">تقرير</button></td></tr>`}).join('');
   setView('#view-pay',`${monthBanner()}<div class="sheet-head"><div><h2>كشف مرتبات الموظفين بالشهر</h2><div class="sub">${periodRange(S.key)} · المرتب = أيام الشغل × سعر اليوم</div></div></div>
-  <div class="scroll"><table><thead><tr><th>الموظف</th><th>أيام الشغل</th><th>سعر اليوم</th><th>الأساسي</th><th>غياب</th><th>رصيد الإجازات (+)</th><th>إجازات (أيام +)</th><th>زيادة (+)</th>${its.map(it=>`<th>${esc(it.name)} <span style="font-weight:400">(${it.kind==='ded'?'−':'+'}${it.unit==='hours'?' أيام':''})</span></th>`).join('')}<th class="loanh">سلفة قديمة</th><th class="loanh">سلفة جديدة</th><th class="loanh">خصم من السلفة</th><th class="loanh">باقي السلفة</th><th>الصافي</th><th>ملاحظة</th><th></th></tr></thead>
-  <tbody>${rows}</tbody><tfoot><tr><td>الإجمالي</td><td>${tot.worked}</td><td></td><td>${money(tot.basic)}</td><td></td><td>${money(tot.leavePay)}</td><td>${money(tot.xLeavePay)}</td><td>${money(tot.bonus)}</td>${its.map(it=>`<td>${money(itTot[it.id]||0)}</td>`).join('')}<td></td><td>${money(LT.add)}</td><td>${money(LT.ded)}</td><td>${money(LT.left)}</td><td class="net">${money(tot.net)}</td><td colspan="2"></td></tr></tfoot></table></div>
+  <div class="scroll"><table><thead><tr><th>الموظف</th><th>أيام الشغل</th><th>سعر اليوم</th><th>الأساسي</th><th>غياب</th><th>رصيد الإجازات (+)</th><th>إجازات (أيام +)</th><th>زيادة (+)</th><th>خصم أيام (−)</th>${its.map(it=>`<th>${esc(it.name)} <span style="font-weight:400">(${it.kind==='ded'?'−':'+'}${it.unit==='hours'?' أيام':''})</span></th>`).join('')}<th class="loanh">سلفة قديمة</th><th class="loanh">سلفة جديدة</th><th class="loanh">خصم من السلفة</th><th class="loanh">باقي السلفة</th><th>الصافي</th><th>ملاحظة</th><th></th></tr></thead>
+  <tbody>${rows}</tbody><tfoot><tr><td>الإجمالي</td><td>${tot.worked}</td><td></td><td>${money(tot.basic)}</td><td></td><td>${money(tot.leavePay)}</td><td>${money(tot.xLeavePay)}</td><td>${money(tot.bonus)}</td><td>${money(tot.dedDaysPay)}</td>${its.map(it=>`<td>${money(itTot[it.id]||0)}</td>`).join('')}<td></td><td>${money(LT.add)}</td><td>${money(LT.ded)}</td><td>${money(LT.left)}</td><td class="net">${money(tot.net)}</td><td colspan="2"></td></tr></tfoot></table></div>
   <p class="sub" style="color:var(--muted);font-size:.85rem">أيام الشغل = الأيام الممضية. الصافي = أيام الشغل × سعر اليوم + رصيد الإجازات × سعر اليوم + بنود الإضافة − بنود الخصم. البنود اللي بالساعات بتتحسب هنا بالأيام × سعر اليوم.</p>`);
 }
 function renderEmp(){
@@ -817,7 +825,7 @@ const ownNetOf=id=>{const v=(S.pay[attId(id)]||{}).ownerNet;return v===undefined
 function summaryHTML(){
   const O=ownCfg(),C=O.cols,its=items();
   const list=ownEmpOrder(O).filter(([id,e])=>!O.hide[id]&&O[grpOf(e)]);
-  const rows=list.map(([id,e])=>{const p=payOf(id);let adv=p.loan.ded,oth=0;p.lines.forEach(l=>{if(l.kind==='ded'){if(isAdv(l))adv+=l.amt;else oth+=l.amt}});const ov=ownNetOf(id);return{id,e,p,adv,oth,net:ov!==null?ov:p.net}});
+  const rows=list.map(([id,e])=>{const p=payOf(id);let adv=p.loan.ded,oth=p.dedDaysPay||0;p.lines.forEach(l=>{if(l.kind==='ded'){if(isAdv(l))adv+=l.amt;else oth+=l.amt}});const ov=ownNetOf(id);return{id,e,p,adv,oth,net:ov!==null?ov:p.net}});
   const T={gross:0,adv:0,oth:0,net:0,it:{}};rows.forEach(r=>{T.gross+=r.p.gross;T.adv+=r.adv;T.oth+=r.oth;T.net+=r.net;r.p.lines.forEach(l=>T.it[l.id]=(T.it[l.id]||0)+l.amt)});
   const sum=f=>rs=>rs.reduce((a,r)=>a+f(r),0);
   const itemCols=O.perItem?its.filter(it=>Math.abs(T.it[it.id]||0)>0.0001):[];
@@ -968,6 +976,7 @@ function reportHTML(emp){
   ${adds.map(l=>L(esc(l.name),lineTxt(l))).join('')}
   ${R.gross?L(RL('gross'),money(p.gross)+' ج','sub'):''}
   ${deds.map(l=>L(esc(l.name)+' '+RL('dedTag'),lineTxt(l))).join('')}
+  ${R.dedDays&&p.dedDays?L(RL('dedDays')+' ('+p.dedDays+' يوم'+(p.dedWhy?' · '+esc(p.dedWhy):'')+')',money(p.dedDaysPay)+' ج'):''}
   ${p.loan.ded?L(RL('loanDed'),money(p.loan.ded)+' ج'):''}
   ${L(RL('net'),money(p.net)+' ج','tot')}
   </tbody></table>${R.loanBox&&(p.loan.total||p.loan.ded)?`<table class="sum" style="margin-top:8px"><tbody>${L(RL('loanTotal'),money(p.loan.total)+' ج')}${L(RL('loanMonth'),money(p.loan.ded)+' ج')}${L(RL('loanLeft'),money(p.loan.left)+' ج','sub')}</tbody></table>`:''}${R.note&&p.note?`<p style="margin-top:10px;font-size:.88rem"><b>${RL('note')}:</b> ${esc(p.note)}</p>`:''}`;
@@ -1178,7 +1187,7 @@ document.addEventListener('change',e=>{
   else if(t.dataset.ownname)write('config/general',{owner:{names:{[t.dataset.ownname]:t.value.trim()}}});
   else if(t.dataset.owntxt)write('config/general',{owner:{[t.dataset.owntxt]:t.value}});
   else if(t.dataset.it!==undefined){const arr=items().map(x=>({...x}));const i=+t.dataset.it;if(arr[i]){arr[i][t.dataset.k]=t.dataset.k==='name'?(t.value.trim()||arr[i].name):t.value;write('config/general',{items:arr})}}
-  else if(t.dataset.pay){const f=t.dataset.f;write('pay/'+attId(t.dataset.pay),{month:S.key,emp:t.dataset.pay,[f]:(f==='note'||f==='bonusWhy')?t.value.trim():(t.value===''?'':num(t.value))})}
+  else if(t.dataset.pay){const f=t.dataset.f;write('pay/'+attId(t.dataset.pay),{month:S.key,emp:t.dataset.pay,[f]:(f==='note'||f==='bonusWhy'||f==='dedWhy')?t.value.trim():(t.value===''?'':num(t.value))})}
   else if(t.dataset.empF){write('employees/'+t.dataset.id,{[t.dataset.empF]:t.value.trim()});if(t.dataset.empF==='type')toast(t.value==='day'?'اتنقل لموظفين بالشهر':'اتنقل لموظفين بالساعة')}
 });
 document.addEventListener('submit',e=>{
