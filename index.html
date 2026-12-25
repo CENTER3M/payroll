@@ -544,7 +544,7 @@ const REP_LABELS={xLeave:'سطر خانة الإجازات (الساعات ال�
 const rep=()=>({...REP_DEFAULT,...(S.general.report||{})});
 // report wording the owner can rename
 const RLAB_GROUPS=[
- ['بيانات الموظف',[['name','اسم الموظف'],['job','الوظيفة'],['present','أيام الحضور'],['absent','أيام الغياب'],['totalH','إجمالي الساعات']]],
+ ['بيانات الموظف',[['name','اسم الموظف'],['job','الوظيفة'],['present','أيام الحضور'],['leaveTaken','أيام الإجازة'],['absent','أيام الغياب'],['totalH','إجمالي الساعات']]],
  ['جدول الأيام',[['day','اليوم'],['date','التاريخ'],['in','حضور'],['out','انصراف'],['hrs','الساعات'],['signH','إمضاء'],['leaveCell','إجازة'],['friCell','جمعة']]],
  ['الحساب',[['rate','سعر الساعة'],['dayRate','سعر اليوم'],['workH','ساعات العمل'],['workD','أيام الشغل'],['basic','المرتب الأساسي'],['fri','الجُمع'],['leave','رصيد الإجازات'],['xLeave','إجازات'],['bonus','زيادة على المرتب'],['gross','الإجمالي'],['dedTag','(خصم)'],['net','الصافي']]],
  ['السلفة والتوقيع',[['loanDed','خصم من السلفة'],['loanTotal','إجمالي السلفة'],['loanMonth','اتخصم الشهر ده'],['loanLeft','باقي السلفة'],['note','ملاحظة'],['sig','توقيع المسؤول']]]];
@@ -566,12 +566,12 @@ function payOf(emp){
   const p=S.pay[attId(emp)]||{};const t=empTotals(emp);const rate=rateOf(emp);
   const fr=p.fridays!=null&&p.fridays!==''?num(p.fridays):frDefault(emp);const fh=fhOf(emp);
   const day=isDay(emp);const basic=day?t.worked*rate:t.h*rate,friPay=day?0:fr*fh*rate;
-  const ez=esnap(emp)||{};const lv=ez.leaveDays!==undefined?num(ez.leaveDays):leaveDays(),lh=ez.leaveHours!==undefined?num(ez.leaveHours):leaveHours(),unused=Math.max(0,Math.min(lv,2*lv-t.absent)),leavePay=day?unused*rate:unused*lh*rate;
+  const ez=esnap(emp)||{};const lv=ez.leaveDays!==undefined?num(ez.leaveDays):leaveDays(),lh=ez.leaveHours!==undefined?num(ez.leaveHours):leaveHours(),leaveTaken=Math.min(lv,t.absent),absentNet=Math.max(0,t.absent-lv),unused=lv,leavePay=day?unused*rate:unused*lh*rate;
   const vals=p.items||{};let adds=0,deds=0;
   const lines=items().map(it=>{const v=num(vals[it.id]);const amt=it.unit==='hours'?v*rate:v;if(it.kind==='ded')deds+=amt;else adds+=amt;return{...it,v,amt}});
   const loan=loanOf(emp);
   const bonus=num(p.bonus),xLeave=num(p.xLeave),xLeavePay=xLeave*rate,gross=basic+friPay+leavePay+xLeavePay+bonus+adds,net=gross-deds-loan.ded;
-  return{...t,loan,day,rate,fr,fh,basic,friPay,lv,lh,unused,leavePay,xLeave,xLeavePay,bonus,bonusWhy:p.bonusWhy||'',lines,adds,deds,gross,net,note:p.note||'',p};
+  return{...t,absent:absentNet,rawAbsent:t.absent,leaveTaken,loan,day,rate,fr,fh,basic,friPay,lv,lh,unused,leavePay,xLeave,xLeavePay,bonus,bonusWhy:p.bonusWhy||'',lines,adds,deds,gross,net,note:p.note||'',p};
 }
 const isDay=emp=>(S.emps[emp]||{}).type==='day';
 const grpOf=e=>e.type==='day'?'day':'hour';
@@ -630,7 +630,7 @@ function renderAtt(){
     const e=S.emps[S.sel],days=(S.att[attId(S.sel)]||{}).days||{},t=empTotals(S.sel);
     const ST=settledOf(S.sel),W=S.canWrite&&!isClosed()&&!ST,dis=W?'':'disabled';
     mid+=`<div class="sheet-head"><div><h2>${esc(e.name)}</h2><div class="sub">${esc(e.job||'')}${e.job?' · ':''}${periodRange(S.key)}</div></div>
-      <div class="stats">${S.group==="day"?"":`<div class="stat s1"><small>إجمالي الساعات</small><b>${fmtH(t.h)}</b></div>`}<div class="stat s2"><small>أيام الحضور</small><b>${t.worked}</b></div><div class="stat s3"><small>أيام الغياب</small><b>${t.absent}</b></div>${S.group==="day"?"":`<div class="stat s4"><small>إجازات متبقية</small><b>${Math.max(0,leaveDays()-t.absent)} من ${leaveDays()}</b></div>`}</div></div>
+      <div class="stats">${S.group==="day"?"":`<div class="stat s1"><small>إجمالي الساعات</small><b>${fmtH(t.h)}</b></div>`}<div class="stat s2"><small>أيام الحضور</small><b>${t.worked}</b></div><div class="stat s3"><small>أيام الغياب</small><b>${Math.max(0,t.absent-leaveDays())}</b></div><div class="stat s4"><small>أيام الإجازة</small><b>${Math.min(leaveDays(),t.absent)} من ${leaveDays()}</b></div></div></div>
       ${S.group==='day'&&W?`<div class="row" style="margin-bottom:10px"><button class="btn" data-markall="1">✓ تحديد كل الأيام حضور</button><button class="btn ghost" data-clearall="1">مسح الكل</button><span class="dt">حدد الكل، وبعدين دوس على الأيام اللي ما جاش فيها عشان تشيلها. الجُمع مش بتتحدد.</span></div>`:''}
       ${isClosed()?`<div class="notice" style="margin:0 0 10px">🔒 <b>الشهر ده مقفول ومتحفظ.</b> ${S.isAdmin?'لو عايز تعدّل، افتحه من «كشف المرتبات».':''}</div>`:''}
       <div class="scroll"><table><thead><tr>${S.group==='day'?'<th>اليوم</th><th>حضر؟</th>':'<th>اليوم</th><th>الحضور</th><th>الانصراف</th><th>عدد الساعات</th><th>الإمضاء</th>'}</tr></thead><tbody>`;
@@ -974,7 +974,7 @@ function reportHTML(emp){
   const table=`<table><thead><tr><th>${RL('day')}</th><th>${RL('date')}</th>${R.times?`<th>${RL('in')}</th><th>${RL('out')}</th>`:''}${R.hours?`<th>${RL('hrs')}</th>`:''}${R.sign?`<th>${p.day?RL('in'):RL('signH')}</th>`:''}</tr></thead><tbody>${rows}</tbody></table>`;
   const warn=(S.general.warnings ?? DEFAULT_WARN).split('\n').filter(s=>s.trim()).map(esc).join('<br>');
   return`<div class="rp-head"><img src="${LOGO}" alt=""><div style="flex:1"><h3>${esc(periodName(S.key))}</h3><div class="meta">${periodRange(S.key)}</div></div></div>
-  ${R.info?`<div class="info"><div><small>${RL('name')}</small><b>${esc(e.name)}</b></div>${R.job?`<div><small>${RL('job')}</small><b>${esc(e.job||'—')}</b></div>`:''}<div><small>${RL('present')}</small><b>${p.worked}</b></div>${R.absent?`<div><small>${RL('absent')}</small><b>${p.absent}</b></div>`:''}${p.day||!R.totalH?'':`<div><small>${RL('totalH')}</small><b>${fmtH(p.h)}</b></div>`}</div>`:`<p style="margin:12px 0"><b>${esc(e.name)}</b></p>`}
+  ${R.info?`<div class="info"><div><small>${RL('name')}</small><b>${esc(e.name)}</b></div>${R.job?`<div><small>${RL('job')}</small><b>${esc(e.job||'—')}</b></div>`:''}<div><small>${RL('present')}</small><b>${p.worked}</b></div>${R.absent?`<div><small>${RL('leaveTaken')}</small><b>${p.leaveTaken} من ${p.lv}</b></div><div><small>${RL('absent')}</small><b>${p.absent}</b></div>`:''}${p.day||!R.totalH?'':`<div><small>${RL('totalH')}</small><b>${fmtH(p.h)}</b></div>`}</div>`:`<p style="margin:12px 0"><b>${esc(e.name)}</b></p>`}
   ${R.table?`<div class="cols"><div>${table}</div><div class="side">${sum}${R.sigs?`<div class="sigs one side-sig"><div class="sig-blk">${sigSrc()?`<img class="sig-img" src="${sigSrc()}" alt="الإمضاء">`:((S.general.signer ?? 'محمد طاحون').trim()?`<span class="sig-name">${esc((S.general.signer ?? 'محمد طاحون').trim())}</span>`:'')}<span class="sig-line">${RL('sig')}</span></div></div>`:''}${R.warnings&&warn?`<div class="warn side-warn">${warn}</div>`:''}</div></div>`:`<div style="max-width:420px;margin-top:8px">${sum}</div>`}
   ${R.warnings&&warn&&!R.table?`<div class="warn">${warn}</div>`:''}
   ${R.sigs&&!R.table?`<div class="sigs one"><div class="sig-blk">${sigSrc()?`<img class="sig-img" src="${sigSrc()}" alt="الإمضاء">`:((S.general.signer ?? 'محمد طاحون').trim()?`<span class="sig-name">${esc((S.general.signer ?? 'محمد طاحون').trim())}</span>`:'')}<span class="sig-line">${RL('sig')}</span></div></div>`:''}`;
